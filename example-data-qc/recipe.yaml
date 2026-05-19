@@ -1,0 +1,75 @@
+recipe:
+  name: data-qc-tabular
+  version: 0.1.0
+  description: Build a Data QC agent for a tabular dataset (CSV / Parquet / JSONL). Generic across projects — domain specifics live in LOCAL_CONTEXT.md.
+  author: <recipe author / team>
+
+target:
+  framework: plain-python    # one of: plain-python | langgraph | autogen | crewai
+  language: python
+  python_version: "3.11"
+
+llm:
+  provider: anthropic         # anthropic | openai
+  model: claude-opus-4-7      # BUILDER model — used during construction, not at runtime
+  temperature: 0
+  seed: 42
+  max_tokens_per_call: 4096
+
+# Runtime LLM (used by the generated agent ONLY for fuzzy semantic checks)
+runtime_llm:
+  provider: anthropic
+  model: claude-haiku-4-5-20251001   # smaller/cheaper for runtime fuzzy checks
+  temperature: 0
+  max_tokens_per_call: 1024
+
+build:
+  max_iterations: 8
+  plateau_threshold: 3        # N consecutive iterations with no eval delta → stop
+  cost_ceiling_usd: 5.00      # builder stops if estimated cost exceeds this
+  fail_fast_on_incomplete_context: true
+
+# -----------------------------------------------------------------------------
+# Ralph Loop configuration
+# -----------------------------------------------------------------------------
+# The Ralph loop (`build.py`) repeatedly invokes a coding agent CLI until
+# visible evals pass. Each invocation gets a fresh context.
+#
+# `builder_cli_command` is the shell command to run for ONE iteration.
+# It can use these substitutions:
+#   {iteration}    — current iteration number (1-indexed)
+#   {recipe_root}  — absolute path to this recipe directory
+#
+# Set `builder_cli_command` to empty/null to force manual mode — the loop will
+# print the per-iteration prompt and wait for you to run your agent yourself.
+# -----------------------------------------------------------------------------
+ralph:
+  enabled: true
+  per_iteration_timeout_seconds: 900
+
+  # Pick ONE of the following templates (or write your own). Uncomment exactly one.
+
+  # --- Claude Code (recommended, since it natively supports --print) ---
+  builder_cli_command: 'claude --print "Read {recipe_root}/RALPH_PROMPT.md and execute exactly one Ralph iteration (iteration {iteration}) as described."'
+
+  # --- Aider ---
+  # builder_cli_command: 'aider --yes --message "Read RALPH_PROMPT.md and execute iteration {iteration}. Make focused changes only in ./build/."'
+
+  # --- OpenAI Codex CLI ---
+  # builder_cli_command: 'codex exec "Read RALPH_PROMPT.md and execute iteration {iteration}."'
+
+  # --- Manual mode (works with any IDE-based agent: Cursor, Copilot Chat, etc.) ---
+  # builder_cli_command: null
+
+evals:
+  visible: evals/eval_config.json
+  hidden: evals/eval_hidden.json
+  visible_pass_threshold: 1.0   # 100% of visible cases must pass
+  hidden_pass_warning_threshold: 0.8  # < 80% on hidden → flag overfit in BUILD_REPORT
+
+output:
+  build_dir: ./build
+  artifact_entrypoint: build/data_qc_agent.py
+  lockfile: ./build/BUILD_LOCKFILE.json
+  report_success: ./build/BUILD_REPORT.md
+  report_failure: ./build/BUILD_FAILED.md

@@ -1,0 +1,87 @@
+{
+  "description": "VISIBLE eval cases. The builder iterates against these. SME (Project A / B / C) should ADD at least 3 project-specific cases (1 valid, 2+ invalid).",
+  "cases": [
+    {
+      "name": "all_valid_minimal",
+      "description": "A clean dataset with all required fields, valid categories, in-range values, monotonic sequence within each parent.",
+      "input_fixture": "evals/fixtures/dataset_valid.csv",
+      "expected": {
+        "overall_verdict": "PASS",
+        "min_checks_run": 6,
+        "max_error_violations": 0
+      }
+    },
+    {
+      "name": "non_monotonic_sequence",
+      "description": "sequence_index jumps backward within a single parent_id group — should be caught by monotonic_sequence check.",
+      "input_fixture": "evals/fixtures/dataset_bad_sequence.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "monotonic_sequence",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "invalid_category",
+      "description": "category value not in controlled vocabulary.",
+      "input_fixture": "evals/fixtures/dataset_bad_category.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "categorical_validity",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "range_start_after_range_end",
+      "description": "range_start >= range_end on at least one row.",
+      "input_fixture": "evals/fixtures/dataset_bad_intervals.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "cross_field_consistency",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "missing_required_field",
+      "description": "Required field (category) is null in some rows.",
+      "input_fixture": "evals/fixtures/dataset_missing_required.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "null_handling",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "high_null_rate_warn",
+      "description": "Nullable field (description) exceeds the WARN threshold from LOCAL_CONTEXT but no ERROR-severity violations.",
+      "input_fixture": "evals/fixtures/dataset_high_nulls.csv",
+      "expected": {
+        "overall_verdict": "WARN",
+        "must_include_violation": {
+          "check_name": "null_handling",
+          "severity": "WARN"
+        }
+      }
+    },
+    {
+      "name": "duplicate_composite_key",
+      "description": "Two rows share the same (parent_id, record_id) composite key.",
+      "input_fixture": "evals/fixtures/dataset_duplicates.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "duplicate_detection",
+          "severity": "ERROR"
+        }
+      }
+    }
+  ]
+}

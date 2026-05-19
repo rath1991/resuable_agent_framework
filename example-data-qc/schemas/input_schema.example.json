@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GenericTabularRecord",
+  "description": "EXAMPLE schema illustrating the generic field shape this recipe expects. SME (Project A / B / C) replaces this file with their real schema and updates the path in LOCAL_CONTEXT.md section 2.",
+  "type": "object",
+  "required": ["parent_id", "record_id", "category", "measurement_value"],
+  "properties": {
+    "parent_id": {
+      "type": "string",
+      "description": "Grouping key — records sharing a parent_id form a logical group (used by referential_integrity and monotonic_sequence checks)",
+      "minLength": 1
+    },
+    "record_id": {
+      "type": "string",
+      "description": "Unique identifier within the parent_id group (used as composite key with parent_id)",
+      "minLength": 1
+    },
+    "sequence_index": {
+      "type": ["integer", "null"],
+      "description": "Ordering field within a parent_id group; subject to monotonic_sequence check if declared in LOCAL_CONTEXT",
+      "minimum": 0
+    },
+    "category": {
+      "type": "string",
+      "description": "Primary categorical field; must match controlled vocabulary declared in LOCAL_CONTEXT section 3"
+    },
+    "subcategory": {
+      "type": ["string", "null"],
+      "description": "Optional secondary categorical field"
+    },
+    "measurement_value": {
+      "type": "number",
+      "description": "Primary numeric measurement; subject to range_check per LOCAL_CONTEXT section 4"
+    },
+    "range_start": {
+      "type": ["number", "null"],
+      "description": "Optional interval start; if present with range_end, cross_field_consistency enforces range_start < range_end"
+    },
+    "range_end": {
+      "type": ["number", "null"]
+    },
+    "event_timestamp": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Optional ISO 8601 timestamp"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "inactive", "pending"]
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "Free-text field; subject to LLM validation if LOCAL_CONTEXT declares description_source: free-text-with-LLM-validation"
+    }
+  },
+  "additionalProperties": false
+}

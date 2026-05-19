@@ -1,0 +1,60 @@
+{
+  "description": "HIDDEN eval cases. The builder MUST NOT read this. Only the eval runner executes it, after the build is complete. Used to detect overfitting to visible cases.",
+  "cases": [
+    {
+      "name": "hidden_out_of_range_value",
+      "description": "Edge case: measurement_value exceeds the declared max for the field.",
+      "input_fixture": "evals/fixtures/hidden_out_of_range.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "range_check",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "hidden_referential_integrity_violation",
+      "description": "A child record references a parent_id that does not exist in the parents dataset (only triggers if LOCAL_CONTEXT declares the parent/child relationship).",
+      "input_fixture": "evals/fixtures/hidden_orphan_child.csv",
+      "expected": {
+        "overall_verdict": "FAIL",
+        "must_include_violation": {
+          "check_name": "referential_integrity",
+          "severity": "ERROR"
+        }
+      }
+    },
+    {
+      "name": "hidden_whitespace_parent_id",
+      "description": "Per LOCAL_CONTEXT 'known quirks', trailing whitespace in parent_id should NOT trigger a violation if the quirk is declared. Tests that the builder respected the quirk declaration.",
+      "input_fixture": "evals/fixtures/hidden_whitespace_parent_id.csv",
+      "expected": {
+        "overall_verdict": "PASS",
+        "max_error_violations": 0,
+        "note": "Only passes if LOCAL_CONTEXT declared trailing-whitespace tolerance and the builder honored it. If SME did not declare this quirk, this case will fail and that's a legitimate signal — not a bug."
+      }
+    },
+    {
+      "name": "hidden_fuzzy_category_match",
+      "description": "category value with single-char typo (e.g., 'alpah' vs 'alpha'). Should produce WARN with suggested correction, not ERROR.",
+      "input_fixture": "evals/fixtures/hidden_fuzzy_category.csv",
+      "expected": {
+        "overall_verdict": "WARN",
+        "must_include_violation": {
+          "check_name": "categorical_validity",
+          "severity": "WARN"
+        }
+      }
+    },
+    {
+      "name": "hidden_empty_input",
+      "description": "Edge case: input file is valid CSV with header but zero data rows. Should produce a clear WARN or PASS with rows_checked=0 across all checks — must not crash.",
+      "input_fixture": "evals/fixtures/hidden_empty.csv",
+      "expected": {
+        "overall_verdict_in": ["PASS", "WARN"],
+        "no_crash": true
+      }
+    }
+  ]
+}
